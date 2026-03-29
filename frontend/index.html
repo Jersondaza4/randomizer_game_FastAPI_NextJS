@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0a0a0f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="/manifest.json">
+  <title>The Game</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    /* ── Reset ── */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    /* ── Tokens ── */
+    :root {
+      --bg:        #0a0a0f;
+      --surface:   #15151e;
+      --surface2:  #1e1e2d;
+      --gold:      #f59e0b;
+      --gold-dim:  #92610d;
+      --gold-glow: rgba(245, 158, 11, .12);
+      --green:     #22c55e;
+      --red:       #ef4444;
+      --text:      #e8e6e1;
+      --muted:     #6b6b7b;
+      --font-display: 'Space Mono', monospace;
+      --font-body:    'DM Sans', sans-serif;
+    }
+
+    /* ── Base ── */
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      overflow-x: hidden;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── Screens ── */
+    .screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 420px;
+      padding: 20px;
+      flex: 1;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    /* ── Auth ── */
+    .auth-screen {
+      justify-content: center;
+      gap: 24px;
+      text-align: center;
+    }
+    .auth-screen h1 {
+      font-family: var(--font-display);
+      font-size: 32px;
+      color: var(--gold);
+      letter-spacing: 2px;
+    }
+    .auth-screen p {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* ── Form ── */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+    .input-field {
+      background: var(--surface);
+      border: 1px solid #2a2a3a;
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 16px;
+      color: var(--text);
+      font-family: var(--font-body);
+      width: 100%;
+      max-width: 300px;
+      outline: none;
+      text-align: center;
+      transition: border-color .2s;
+    }
+    .input-field:focus       { border-color: var(--gold); }
+    .input-field::placeholder { color: var(--muted); }
+
+    .error-msg {
+      color: var(--red);
+      font-size: 13px;
+      min-height: 20px;
+      font-family: var(--font-body);
+    }
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 13px;
+      cursor: pointer;
+      text-decoration: underline;
+      font-family: var(--font-body);
+    }
+    .link-btn:hover { color: var(--text); }
+
+    /* ── Buttons ── */
+    .btn {
+      padding: 14px 32px;
+      border-radius: 12px;
+      border: none;
+      font-family: var(--font-body);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .1s;
+      width: 100%;
+      max-width: 300px;
+    }
+    .btn:active   { transform: scale(.97); }
+    .btn:disabled { opacity: .3; cursor: not-allowed; }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0a0a0f;
+      font-family: var(--font-display);
+      letter-spacing: 1px;
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid #2a2a3a;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 10px 20px;
+    }
+    .btn-outline:hover {
+      border-color: var(--gold-dim);
+      color: var(--text);
+    }
+
+    /* ── Header ── */
+    .header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .header h2 {
+      font-family: var(--font-display);
+      font-size: 14px;
+      letter-spacing: 2px;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+    .header-right { display: flex; gap: 8px; }
+
+    .icon-btn {
+      background: var(--surface);
+      border: 1px solid #2a2a3a;
+      border-radius: 10px;
+      padding: 8px 12px;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 16px;
+      transition: all .15s;
+    }
+    .icon-btn:hover {
+      border-color: var(--gold-dim);
+      color: var(--text);
+    }
+
+    /* ── Dice area ── */
+    .dice-zone {
+      width: 100%;
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      align-items: center;
+      margin: 24px 0;
+      min-height: 180px;
+    }
+    .dice-container { text-align: center; }
+
+    .dice-label {
+      font-family: var(--font-display);
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .die {
+      width: 120px;
+      height: 120px;
+      background: var(--surface);
+      border: 2px solid #2a2a3a;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      transition: all .3s;
+      position: relative;
+      user-select: none;
+    }
+    .die.rolling {
+      animation: shake .12s infinite;
+      border-color: var(--gold);
+      box-shadow: 0 0 30px var(--gold-glow);
+    }
+    @keyframes shake {
+      0%, 100% { transform: rotate(0deg); }
+      25%       { transform: rotate(-8deg) scale(1.05); }
+      50%       { transform: rotate(6deg)  scale(.95); }
+      75%       { transform: rotate(-4deg) scale(1.02); }
+    }
+
+    /* ── Result ── */
+    .result-area {
+      width: 100%;
+      text-align: center;
+      min-height: 80px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .result-text {
+      font-family: var(--font-display);
+      font-size: 18px;
+      color: var(--gold);
+      opacity: 0;
+      transition: opacity .4s;
+      line-height: 1.4;
+    }
+    .result-text.show { opacity: 1; }
+
+    .result-sub {
+      font-size: 13px;
+      color: var(--muted);
+      opacity: 0;
+      transition: opacity .4s .2s;
+    }
+    .result-sub.show { opacity: 1; }
+
+    /* ── Roll button ── */
+    .roll-btn {
+      width: 100%;
+      max-width: 100%;
+      padding: 18px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0a0a0f;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      cursor: pointer;
+      margin: 16px 0;
+      transition: transform .1s;
+      text-transform: uppercase;
+    }
+    .roll-btn:active   { transform: scale(.97); }
+    .roll-btn:disabled { opacity: .3; cursor: not-allowed; }
+
+    /* ── History ── */
+    .section-label {
+      font-family: var(--font-display);
+      font-size: 10px;
+      letter-spacing: 3px;
+      color: var(--muted);
+      text-transform: uppercase;
+      width: 100%;
+      margin: 20px 0 8px;
+    }
+    .history {
+      width: 100%;
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 20px;
+    }
+    .h-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      border-bottom: 1px solid #1a1a28;
+      font-size: 14px;
+    }
+    .h-item .emojis { font-size: 20px; margin-right: 10px; }
+    .h-item .desc   { color: var(--muted); font-size: 12px; flex: 1; }
+    .h-item .time   {
+      font-family: var(--font-display);
+      font-size: 10px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      padding: 40px 0;
+    }
+
+    /* ── Customize screen ── */
+    .dado-editor { width: 100%; margin: 12px 0; }
+    .dado-editor h3 {
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 2px;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .opcion-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin: 6px 0;
+    }
+    .opcion-row input {
+      background: var(--surface);
+      border: 1px solid #2a2a3a;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 14px;
+      color: var(--text);
+      font-family: var(--font-body);
+      outline: none;
+    }
+    .opcion-row input:focus  { border-color: var(--gold); }
+    .opcion-row .emoji-input { width: 50px; text-align: center; font-size: 20px; }
+    .opcion-row .label-input { flex: 1; }
+
+    .customize-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .customize-actions .btn { max-width: none; flex: 1; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════ LOGIN ═══════ -->
+<div id="screen-login" class="screen auth-screen active">
+  <div>
+    <h1>THE GAME</h1>
+    <p>Lanza los dados y el destino<br>decide tu próxima aventura</p>
+  </div>
+  <div class="form-group">
+    <input class="input-field" id="login-name" placeholder="Nombre de usuario" autocomplete="off">
+    <input class="input-field" id="login-password" type="password" placeholder="Contraseña">
+    <div class="error-msg" id="login-error"></div>
+    <button class="btn btn-gold" onclick="login()">Entrar</button>
+    <button class="link-btn" onclick="showScreen('screen-register')">¿No tienes cuenta? Regístrate</button>
+  </div>
+</div>
+
+<!-- ═══════ REGISTRO ═══════ -->
+<div id="screen-register" class="screen auth-screen">
+  <div>
+    <h1>THE GAME</h1>
+    <p>Crea tu cuenta para guardar<br>tus dados y tu historial</p>
+  </div>
+  <div class="form-group">
+    <input class="input-field" id="reg-name" placeholder="Elige un nombre" autocomplete="off">
+    <input class="input-field" id="reg-password" type="password" placeholder="Elige una contraseña">
+    <div class="error-msg" id="reg-error"></div>
+    <button class="btn btn-gold" onclick="registrar()">Crear cuenta</button>
+    <button class="link-btn" onclick="showScreen('screen-login')">Ya tengo cuenta</button>
+  </div>
+</div>
+
+<!-- ═══════ JUEGO ═══════ -->
+<div id="screen-juego" class="screen">
+  <div class="header">
+    <h2>The Game</h2>
+    <div class="header-right">
+      <button class="icon-btn" onclick="showScreen('screen-config')" title="Personalizar dados">⚙️</button>
+      <button class="icon-btn" onclick="logout()" title="Cerrar sesión">🚪</button>
+    </div>
+  </div>
+
+  <div class="dice-zone">
+    <div class="dice-container">
+      <div class="dice-label">Actividad</div>
+      <div class="die" id="die1">🎲</div>
+    </div>
+    <div class="dice-container">
+      <div class="dice-label">Lugar</div>
+      <div class="die" id="die2">🎲</div>
+    </div>
+  </div>
+
+  <div class="result-area">
+    <div class="result-text" id="result-text"></div>
+    <div class="result-sub" id="result-sub">Lanza los dados para decidir</div>
+  </div>
+
+  <button class="roll-btn" id="roll-btn" onclick="lanzar()">Lanzar dados</button>
+
+  <div class="section-label">Historial</div>
+  <div class="history" id="history">
+    <div class="empty-state">Aún no has lanzado los dados</div>
+  </div>
+</div>
+
+<!-- ═══════ PERSONALIZAR ═══════ -->
+<div id="screen-config" class="screen">
+  <div class="header">
+    <h2>Personalizar</h2>
+    <button class="icon-btn" onclick="showScreen('screen-juego')">✕</button>
+  </div>
+
+  <div class="dado-editor">
+    <h3>🎯 Dado de actividad</h3>
+    <div id="editor-actividades"></div>
+  </div>
+
+  <div class="dado-editor">
+    <h3>📍 Dado de lugar</h3>
+    <div id="editor-lugares"></div>
+  </div>
+
+  <div class="customize-actions">
+    <button class="btn btn-outline" onclick="showScreen('screen-juego')">Cancelar</button>
+    <button class="btn btn-gold" onclick="guardarDados()">Guardar</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// Estado global
+// ═══════════════════════════════════════
+let token    = localStorage.getItem('token');
+let userName = localStorage.getItem('userName');
+let rolling  = false;
+
+const DEFAULT_ACTIVIDADES = [
+  { emoji: '🍕', etiqueta: 'Comer' },
+  { emoji: '🎬', etiqueta: 'Película' },
+  { emoji: '🎮', etiqueta: 'Videojuegos' },
+  { emoji: '🎵', etiqueta: 'Música' },
+  { emoji: '📚', etiqueta: 'Leer' },
+  { emoji: '🏃', etiqueta: 'Ejercicio' },
+];
+const DEFAULT_LUGARES = [
+  { emoji: '🏠', etiqueta: 'En casa' },
+  { emoji: '🌳', etiqueta: 'Al aire libre' },
+  { emoji: '👫', etiqueta: 'Con amigos' },
+  { emoji: '☕', etiqueta: 'En un café' },
+  { emoji: '🛋️', etiqueta: 'En el sofá' },
+  { emoji: '🌃', etiqueta: 'En la ciudad' },
+];
+
+// ═══════════════════════════════════════
+// API helper
+// ═══════════════════════════════════════
+async function api(method, path, body) {
+  const opts = {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+  };
+  if (token) opts.headers['Authorization'] = `Bearer ${token}`;
+  if (body)  opts.body = JSON.stringify(body);
+
+  const res  = await fetch('/api' + path, opts);
+  const data = await res.json();
+
+  if (!res.ok) throw new Error(data.detail || 'Error del servidor');
+  return data;
+}
+
+// ═══════════════════════════════════════
+// Navegación
+// ═══════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'screen-config') cargarEditor(); // async, no necesita await aquí
+}
+
+// ═══════════════════════════════════════
+// Registro
+// ═══════════════════════════════════════
+async function registrar() {
+  const name     = document.getElementById('reg-name').value.trim();
+  const password = document.getElementById('reg-password').value;
+  const errorEl  = document.getElementById('reg-error');
+  errorEl.textContent = '';
+
+  if (!name || !password) {
+    errorEl.textContent = 'Completa ambos campos';
+    return;
+  }
+  if (password.length < 4) {
+    errorEl.textContent = 'La contraseña debe tener al menos 4 caracteres';
+    return;
+  }
+
+  try {
+    const data = await api('POST', '/register', { name, password });
+    guardarSesion(data);
+    showScreen('screen-juego');
+    cargarHistorial();
+  } catch (e) {
+    errorEl.textContent = e.message;
+  }
+}
+
+// ═══════════════════════════════════════
+// Login
+// ═══════════════════════════════════════
+async function login() {
+  const name     = document.getElementById('login-name').value.trim();
+  const password = document.getElementById('login-password').value;
+  const errorEl  = document.getElementById('login-error');
+  errorEl.textContent = '';
+
+  if (!name || !password) {
+    errorEl.textContent = 'Completa ambos campos';
+    return;
+  }
+
+  try {
+    const data = await api('POST', '/login', { name, password });
+    guardarSesion(data);
+    showScreen('screen-juego');
+    cargarHistorial();
+  } catch (e) {
+    errorEl.textContent = e.message;
+  }
+}
+
+function guardarSesion(data) {
+  token    = data.token;
+  userName = data.name;
+  localStorage.setItem('token', token);
+  localStorage.setItem('userName', userName);
+}
+
+// ═══════════════════════════════════════
+// Logout
+// ═══════════════════════════════════════
+function logout() {
+  token    = null;
+  userName = null;
+  localStorage.removeItem('token');
+  localStorage.removeItem('userName');
+  showScreen('screen-login');
+}
+
+// ═══════════════════════════════════════
+// Lanzar dados
+// ═══════════════════════════════════════
+async function lanzar() {
+  if (rolling) return;
+  rolling = true;
+
+  const die1       = document.getElementById('die1');
+  const die2       = document.getElementById('die2');
+  const resultText = document.getElementById('result-text');
+  const resultSub  = document.getElementById('result-sub');
+  const btn        = document.getElementById('roll-btn');
+
+  btn.disabled = true;
+  resultText.classList.remove('show');
+  resultSub.classList.remove('show');
+
+  die1.classList.add('rolling');
+  die2.classList.add('rolling');
+
+  const emojisActividad = DEFAULT_ACTIVIDADES.map(a => a.emoji);
+  const emojisLugar     = DEFAULT_LUGARES.map(l => l.emoji);
+
+  const rollInterval = setInterval(() => {
+    die1.textContent = emojisActividad[Math.floor(Math.random() * emojisActividad.length)];
+    die2.textContent = emojisLugar[Math.floor(Math.random() * emojisLugar.length)];
+  }, 80);
+
+  try {
+    const data = await api('POST', '/throw');
+    await new Promise(r => setTimeout(r, 1000));
+
+    clearInterval(rollInterval);
+    die1.classList.remove('rolling');
+    die2.classList.remove('rolling');
+
+    die1.textContent = data.activity.emoji;
+    die2.textContent = data.place.emoji;
+
+    resultText.textContent = `${data.activity.emoji} ${data.activity.label} + ${data.place.emoji} ${data.place.label}`;
+    resultText.classList.add('show');
+    resultSub.textContent = '¡El destino ha decidido!';
+    resultSub.classList.add('show');
+
+    cargarHistorial();
+  } catch (e) {
+    clearInterval(rollInterval);
+    die1.classList.remove('rolling');
+    die2.classList.remove('rolling');
+
+    if (e.message.includes('Token') || e.message.includes('401')) {
+      logout();
+    } else {
+      resultSub.textContent = e.message;
+      resultSub.classList.add('show');
+    }
+  }
+
+  btn.disabled = false;
+  rolling = false;
+}
+
+// ═══════════════════════════════════════
+// Historial
+// ═══════════════════════════════════════
+async function cargarHistorial() {
+  try {
+    const data = await api('GET', '/history');
+    const hist = document.getElementById('history');
+
+    if (data.history.length === 0) {
+      hist.innerHTML = '<div class="empty-state">Aún no has lanzado los dados</div>';
+      return;
+    }
+
+    hist.innerHTML = data.history.map(t => {
+      const fecha = new Date(t.date);
+      const hora  = fecha.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+      const dia   = fecha.toLocaleDateString('es', { day: 'numeric', month: 'short' });
+      return `
+        <div class="h-item">
+          <span class="emojis">${t.activity.emoji} ${t.place.emoji}</span>
+          <span class="desc">${t.activity.label} · ${t.place.label}</span>
+          <span class="time">${dia} ${hora}</span>
+        </div>
+      `;
+    }).join('');
+  } catch (e) {
+    if (e.message.includes('Token')) logout();
+  }
+}
+
+// ═══════════════════════════════════════
+// Editor de dados
+// ═══════════════════════════════════════
+function crearFilaOpcion(emoji, etiqueta) {
+  return `
+    <div class="opcion-row">
+      <input class="input-field emoji-input" value="${emoji}" maxlength="2">
+      <input class="input-field label-input" value="${etiqueta}" maxlength="20" placeholder="Etiqueta">
+    </div>
+  `;
+}
+
+async function cargarEditor() {
+  try {
+    const data = await api('GET', '/dices');
+    document.getElementById('editor-actividades').innerHTML =
+      data.activities.map(a => crearFilaOpcion(a.emoji, a.label)).join('');
+    document.getElementById('editor-lugares').innerHTML =
+      data.places.map(l => crearFilaOpcion(l.emoji, l.label)).join('');
+  } catch (e) {
+    // Fallback a defaults si falla la carga
+    document.getElementById('editor-actividades').innerHTML =
+      DEFAULT_ACTIVIDADES.map(a => crearFilaOpcion(a.emoji, a.etiqueta)).join('');
+    document.getElementById('editor-lugares').innerHTML =
+      DEFAULT_LUGARES.map(l => crearFilaOpcion(l.emoji, l.etiqueta)).join('');
+  }
+}
+
+async function guardarDados() {
+  const leerOpciones = (contenedor) =>
+    [...contenedor.querySelectorAll('.opcion-row')].map(row => {
+      const inputs = row.querySelectorAll('input');
+      return { emoji: inputs[0].value.trim(), label: inputs[1].value.trim() };
+    });
+
+  const actividades = leerOpciones(document.getElementById('editor-actividades'));
+  const lugares     = leerOpciones(document.getElementById('editor-lugares'));
+
+  const todosLlenos = [...actividades, ...lugares].every(o => o.emoji && o.label);
+  if (!todosLlenos) {
+    alert('Completa todos los campos (emoji y etiqueta)');
+    return;
+  }
+
+  try {
+    await api('PUT', '/dices', { activities: actividades, places: lugares });
+    showScreen('screen-juego');
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+// ═══════════════════════════════════════
+// Auto-login al cargar
+// ═══════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+
+  if (token) {
+    showScreen('screen-juego');
+    cargarHistorial();
+  }
+});
+</script>
+</body>
+</html>
